@@ -10,6 +10,7 @@ import { claudeProviders } from './providers/claude.js';
 import { codexProviders } from './providers/codex.js';
 import { copilotProviders } from './providers/copilot.js';
 import { cursorProviders } from './providers/cursor.js';
+import { openrouterProviders } from './providers/openrouter.js';
 import { applyAccountNames, normalizeAccountNames } from './names.js';
 import { applyProviderOrder } from './order.js';
 import { serviceStatus } from './status.js';
@@ -31,7 +32,8 @@ async function listProviders(config = {}) {
     ...codexProviders,
     ...(await cursorProviders()),
     ...antigravityProviders,
-    ...copilotProviders
+    ...copilotProviders,
+    ...openrouterProviders
   ];
   const present = [];
   for (const provider of all) {
@@ -113,6 +115,8 @@ async function collectProvider(provider, previous, usageCache, now, { force = fa
     windows: Array.isArray(previous?.windows) ? previous.windows : [],
     tokensToday: null,
     costTodayUsd: null,
+    spendUsd: null,
+    spendPeriod: null,
     costPartial: false,
     tokensBreakdown: null,
     modelsToday: [],
@@ -124,6 +128,8 @@ async function collectProvider(provider, previous, usageCache, now, { force = fa
     const usage = await provider.usageToday(usageCache, now);
     result.tokensToday = usage?.tokens ?? null;
     result.costTodayUsd = usage?.costUsd ?? null;
+    result.spendUsd = Number.isFinite(usage?.spendUsd) ? usage.spendUsd : null;
+    result.spendPeriod = typeof usage?.spendPeriod === 'string' ? usage.spendPeriod : null;
     result.costPartial = (usage?.unpricedTokens ?? 0) > 0;
     result.tokensBreakdown = usage?.breakdown ?? null;
     result.modelsToday = usage?.models ?? [];

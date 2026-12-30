@@ -87,6 +87,20 @@
       <default>true</default>
       <summary>Mostrar o percentual restante (medidores esvaziam) em vez do usado</summary>
     </key>
+    <key name="openrouter-range" type="s">
+      <choices>
+        <choice value="today"/>
+        <choice value="week"/>
+        <choice value="month"/>
+        <choice value="all"/>
+      </choices>
+      <default>'today'</default>
+      <summary>Intervalo do gasto da OpenRouter: hoje, semana, mês ou todo o período</summary>
+    </key>
+    <key name="openrouter-timezone" type="s">
+      <default>'auto'</default>
+      <summary>Fuso usado no gasto da OpenRouter; auto segue o sistema</summary>
+    </key>
     <key name="currency" type="s">
       <choices>
         <choice value="brl"/>

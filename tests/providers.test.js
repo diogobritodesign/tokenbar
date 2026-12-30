@@ -7,6 +7,7 @@ import * as claude from '../collector/src/providers/claude.js';
 import * as codex from '../collector/src/providers/codex.js';
 import * as copilot from '../collector/src/providers/copilot.js';
 import * as cursor from '../collector/src/providers/cursor.js';
+import * as openrouter from '../collector/src/providers/openrouter.js';
 import { setLanguage } from '../collector/src/i18n.js';
 import { tempDir } from './helpers.js';
 
@@ -321,6 +322,74 @@ test('Claude: pasta nova não muda o id das contas que já existiam', async (t) 
   await fs.mkdir(path.join(home, '.claude-z', 'projects'), { recursive: true });
   accounts = await claude.discoverClaudeAccounts(home, [], known);
   assert.deepEqual(accounts.map((a) => a.id), ['claude-main', 'claude-3', 'claude-4']);
+});
+
+test('OpenRouter: chave com teto vira percentual; sem teto fica o gasto do dia e do mês', () => {
+  assert.deepEqual(openrouter.mapOpenRouterKey({
+    data: {
+      limit: 20,
+      limit_remaining: 5,
+      limit_reset: 'monthly',
+      usage_daily: 1.25,
+      usage_monthly: 4.5,
+      effective_budget: { resets_at: '2027-01-01T00:00:00.000Z' }
+    }
+  }), {
+    windows: [{
+      kind: 'monthly',
+      label: 'Mês',
+      windowMinutes: 30 * 24 * 60,
+      usedPct: 75,
+      resetsAt: '2027-01-01T00:00:00Z'
+    }],
+    costUsd: 1.25,
+    costWeekUsd: null,
+    costMonthUsd: 4.5,
+    costAllUsd: null
+  });
+  assert.deepEqual(openrouter.mapOpenRouterKey({
+    data: { limit: null, usage_daily: 0.42, usage_weekly: 1.1, usage_monthly: 5.89, usage: 8, byok_usage_daily: 0.1, byok_usage_weekly: 0.2, byok_usage_monthly: 0.2, byok_usage: 0.3 }
+  }), { windows: [], costUsd: 0.52, costWeekUsd: 1.3, costMonthUsd: 6.09, costAllUsd: 8.3 });
+});
+
+test('OpenRouter: o gasto do período usa a amostra anterior ao início no fuso escolhido', () => {
+  const start = openrouter.rangeStartMs('today', Date.parse('2026-12-30T16:00:00Z'), 'America/Denver');
+  assert.equal(new Date(start).toISOString(), '2026-12-30T07:00:00.000Z');
+  const samples = [
+    { at: Date.parse('2026-12-30T06:50:00Z'), usd: 3.5 },
+    { at: Date.parse('2026-12-30T15:00:00Z'), usd: 5.1 }
+  ];
+  assert.equal(Math.round(openrouter.spendSince(samples, start, 5.89) * 100) / 100, 2.39);
+  assert.equal(openrouter.spendSince(samples.slice(1), start, 5.89), null);
+});
+
+test('OpenRouter: chave recusada vira unauthorized sem gravar a chave', async (t) => {
+  const dir = await tempDir(t);
+  const previousConfig = process.env.XDG_CONFIG_HOME;
+  const previousKey = process.env.OPENROUTER_API_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.XDG_CONFIG_HOME = dir;
+  delete process.env.OPENROUTER_API_KEY;
+  await fs.writeFile(path.join(dir, 'openrouter.key'), 'sk-or-test-secret\n');
+  globalThis.fetch = async (url, init) => {
+    assert.equal(String(url), 'https://openrouter.ai/api/v1/key');
+    assert.equal(init?.headers?.authorization, 'Bearer sk-or-test-secret');
+    assert.equal(init?.headers?.['user-agent'], 'tokenbar/0.1');
+    return new Response(JSON.stringify({ error: { message: 'invalid' } }), { status: 401 });
+  };
+  try {
+    assert.equal(await openrouter.openrouterProviders[0].exists(), true);
+    await assert.rejects(
+      () => openrouter.openrouterProviders[0].fetchLimits(),
+      (error) => error.status === 'unauthorized' && !String(error.message).includes('sk-or-test-secret')
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousConfig === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = previousConfig;
+    if (previousKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = previousKey;
+  }
 });
 
 test('Claude: numeração fixa — sem arquivo, segue a ordem alfabética', () => {

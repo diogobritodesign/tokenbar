@@ -17,6 +17,7 @@ export const stateFile = () => join(cacheDir(), 'state.json');
 export const usageCacheFile = () => join(cacheDir(), 'usage-cache.json');
 export const fxCacheFile = () => join(cacheDir(), 'fx.json');
 export const samplesFile = () => join(cacheDir(), 'samples.json');
+export const openrouterSamplesFile = () => join(cacheDir(), 'openrouter-samples.json');
 export const updateCacheFile = () => join(cacheDir(), 'update.json');
 export const statusCacheFile = () => join(cacheDir(), 'status.json');
 // Histórico não é cache: não dá para reconstruir depois que os transcripts antigos somem.

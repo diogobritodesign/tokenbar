@@ -134,7 +134,7 @@ WINDOW_STRINGS = {
     'no_accounts': ('nenhuma conta encontrada ou habilitada', 'no account found or enabled'),
     'incident': ('{name} com instabilidade: {text}', '{name} is having issues: {text}'),
     'summary': ('Uso · preço de API', 'Usage · API prices'),
-    'today': ('Hoje', 'Today'), 'days7': ('7 dias', '7 days'), 'days30': ('30 dias', '30 days'),
+    'today': ('Hoje', 'Today'), 'month': ('Este mês', 'This month'), 'week_spend': ('Esta semana', 'This week'), 'all_spend': ('Todo o período', 'All time'), 'days7': ('7 dias', '7 days'), 'days30': ('30 dias', '30 days'),
     'tokens': ('tokens', 'tokens'), 'tokens_today': ('tokens hoje', 'tokens today'),
     'remaining': ('restante', 'left'), 'used': ('usado', 'used'),
     'week': ('Semana', 'Week'),
@@ -167,6 +167,10 @@ WINDOW_STRINGS = {
     'lang_auto': ('Sistema', 'System'), 'lang_pt': ('Português', 'Português'), 'lang_en': ('English', 'English'),
     's_percent': ('Percentuais', 'Percentages'), 'pct_left': ('Restante', 'Left'), 'pct_used': ('Usado', 'Used'),
     's_currency': ('Moeda do custo', 'Cost currency'), 'brl': ('Reais (R$)', 'Reais (R$)'), 'usd': ('Dólares (US$)', 'Dollars ($)'),
+    's_or_range': ('Gasto da OpenRouter', 'OpenRouter spend'),
+    'or_today': ('Hoje', 'Today'), 'or_week': ('Semana', 'Week'), 'or_month': ('Mês', 'Month'), 'or_all': ('Tudo', 'All'),
+    's_or_zone': ('Fuso da OpenRouter', 'OpenRouter timezone'),
+    's_or_zone_hint': ('Hoje, semana e mês usam este fuso. Até haver uma leitura desde o início do período, vale o total UTC da OpenRouter.', 'Today, week, and month use this timezone. Until there is a reading from the start of the period, the OpenRouter UTC total is shown.'),
     's_dock': ('Ícone na barra de baixo (só a logo)', 'Icon in the bottom bar (logo only)'),
     's_label': ('Texto ao lado do ícone', 'Text next to the icon'),
     'label_critical': ('Mais crítica', 'Most critical'), 'label_all': ('Todas', 'All'), 'label_none': ('Nenhum', 'None'),
@@ -764,6 +768,7 @@ class PanelWindow:
         w = self.words
         level = self.level(provider)
         used = core.worst_used(provider)
+        spend = provider.get('spendUsd') if isinstance(provider.get('spendUsd'), (int, float)) else provider.get('costTodayUsd')
         card = box(True, 12, 'card')
 
         head = box(False, 8)
@@ -771,6 +776,8 @@ class PanelWindow:
         head.append(label(provider.get('name', ''), 'name', hexpand=True))
         if not open_ and used is not None:
             head.append(label(f'{self.shown(used)}%', 'medium', 'value', level))
+        elif not open_ and isinstance(spend, (int, float)):
+            head.append(label(self.money(spend), 'medium', 'value', level))
         pill = box(False, 6, 'pill')
         pill.set_valign(Gtk.Align.CENTER)
         pill.append(dot(level))
@@ -786,9 +793,12 @@ class PanelWindow:
             return card
 
         hero = box(False, 8)
-        hero.append(label('—' if used is None else f'{self.shown(used)}%', 'big', *(['muted'] if level == 'off' else [])))
-        if used is not None:
-            caption = label(w('remaining') if self.options['show_remaining'] else w('used'), 'muted', 'small', 'big-caption')
+        spend_only = used is None and isinstance(spend, (int, float))
+        hero_text = self.money(spend) if spend_only else ('—' if used is None else f'{self.shown(used)}%')
+        hero.append(label(hero_text, 'big', *(['muted'] if level == 'off' else [])))
+        if used is not None or spend_only:
+            period = {'week': w('week_spend'), 'month': w('month'), 'all': w('all_spend')}.get(provider.get('spendPeriod'), w('today'))
+            caption = label(period if spend_only else (w('remaining') if self.options['show_remaining'] else w('used')), 'muted', 'small', 'big-caption')
             caption.set_valign(Gtk.Align.END)
             hero.append(caption)
         if isinstance(provider.get('tokensToday'), (int, float)) or isinstance(provider.get('costTodayUsd'), (int, float)):
@@ -951,6 +961,15 @@ class PanelWindow:
                                                        lambda v: self.set_bar('showRemaining', v == 'remaining'))))
         display.append(labeled(w('s_currency'), choice([('brl', w('brl')), ('usd', w('usd'))], self.options['currency'],
                                                         lambda v: self.set_bar('currency', v))))
+        openrouter = config.get('openrouter') if isinstance(config.get('openrouter'), dict) else {}
+        display.append(labeled(w('s_or_range'), choice(
+            [('today', w('or_today')), ('week', w('or_week')), ('month', w('or_month')), ('all', w('or_all'))],
+            openrouter.get('range') if openrouter.get('range') in ('today', 'week', 'month', 'all') else 'today',
+            lambda v: self.set_openrouter('range', v))))
+        zone = Gtk.Entry(text=str(openrouter.get('timezone') or 'auto'), hexpand=True)
+        zone.connect('activate', lambda entry: self.set_openrouter('timezone', entry.get_text().strip() or 'auto'))
+        display.append(labeled(w('s_or_zone'), zone))
+        display.append(label(w('s_or_zone_hint'), 'muted', 'tiny', wrap=True))
         dock = Gtk.Switch(active=config.get('dock') is True, valign=Gtk.Align.CENTER)
         dock.connect('notify::active', lambda sw, _p: self.set_config('dock', True if sw.get_active() else None))
         display.append(setting_row(w('s_dock'), dock))
@@ -1031,6 +1050,14 @@ class PanelWindow:
         self.write_config(config)
         if rerender:
             GLib.idle_add(lambda: (self.render(), False)[1])
+
+    def set_openrouter(self, key, value):
+        config = self.read_config()
+        current = config.get('openrouter') if isinstance(config.get('openrouter'), dict) else {}
+        current[key] = value
+        config['openrouter'] = current
+        self.write_config(config)
+        GLib.idle_add(lambda: (self.render(), False)[1])
 
     def set_bar(self, key, value, rerender=True):
         config = self.read_config()

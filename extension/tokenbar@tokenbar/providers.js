@@ -6,6 +6,7 @@ export const PROVIDERS = [
     {id: 'cursor-ide', label: 'CUR', name: 'Cursor'},
     {id: 'antigravity', label: 'AG', name: 'Antigravity'},
     {id: 'copilot', label: 'GH', name: 'GitHub Copilot'},
+    {id: 'openrouter', label: 'OR', name: 'OpenRouter'},
 ];
 
 // Opções das configurações: [valor gravado, chave do texto em lib/i18n.js].
@@ -29,6 +30,13 @@ export const DISPLAY_MODES = [
 export const CURRENCIES = [
     ['brl', 'currency.brl'],
     ['usd', 'currency.usd'],
+];
+
+export const OPENROUTER_RANGES = [
+    ['today', 'range.today'],
+    ['week', 'range.week'],
+    ['month', 'range.month'],
+    ['all', 'range.all'],
 ];
 
 export const POSITIONS = [

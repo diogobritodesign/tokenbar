@@ -77,6 +77,8 @@ export default class TokenBarExtension extends Extension {
             'changed::notifications', () => this._writeCollectorConfig(),
             'changed::budget-daily', () => this._writeCollectorConfig(),
             'changed::budget-monthly', () => this._writeCollectorConfig(),
+            'changed::openrouter-range', () => this._writeCollectorConfig(),
+            'changed::openrouter-timezone', () => this._writeCollectorConfig(),
             this);
         this._applyLanguage(false);
         this._writeCollectorConfig();
@@ -264,6 +266,10 @@ export default class TokenBarExtension extends Extension {
             notifications: this._settings.get_boolean('notifications'),
             budgetDaily: this._settings.get_int('budget-daily'),
             budgetMonthly: this._settings.get_int('budget-monthly'),
+            openrouter: {
+                range: this._settings.get_string('openrouter-range'),
+                timezone: this._settings.get_string('openrouter-timezone') || 'auto',
+            },
             bar: {
                 showRemaining: this._settings.get_boolean('show-remaining'),
                 warn: this._settings.get_int('warn-threshold'),

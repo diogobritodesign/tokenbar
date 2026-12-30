@@ -17,7 +17,7 @@ import {
     openUri, setLevel, settingRow,
 } from './lib/widgets.js';
 import {getLanguage, t} from './lib/i18n.js';
-import {BAR_MODES, CURRENCIES, DISPLAY_MODES, LANGUAGE_MODES, POSITIONS, PROVIDERS} from './providers.js';
+import {BAR_MODES, CURRENCIES, DISPLAY_MODES, LANGUAGE_MODES, OPENROUTER_RANGES, POSITIONS, PROVIDERS} from './providers.js';
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_async');
@@ -71,6 +71,7 @@ const dollarSign = () => (getLanguage() === 'pt' ? 'US$' : '$');
 
 // Traduz os rótulos de uma lista de opções [valor, chave].
 const localized = options => options.map(([value, key]) => [value, t(key)]);
+
 
 export const TokenBarIndicator = GObject.registerClass(
 class TokenBarIndicator extends PanelMenu.Button {
@@ -361,6 +362,24 @@ class TokenBarIndicator extends PanelMenu.Button {
             value => settings.set_boolean('show-remaining', value === 'remaining'))));
         display.add_child(labeled(t('set.currency'), makeChoice(localized(CURRENCIES), settings.get_string('currency'),
             value => settings.set_string('currency', value))));
+        display.add_child(labeled(t('set.openrouterRange'), makeChoice(localized(OPENROUTER_RANGES), settings.get_string('openrouter-range'),
+            value => settings.set_string('openrouter-range', value))));
+        const zone = new St.Entry({
+            style_class: 'tokenbar-entry',
+            text: settings.get_string('openrouter-timezone') || 'auto',
+            x_expand: true,
+        });
+        const saveZone = () => settings.set_string('openrouter-timezone', zone.get_text().trim() || 'auto');
+        zone.clutter_text.connect('activate', saveZone);
+        zone.connect('notify::has-focus', () => {
+            if (!zone.has_focus)
+                saveZone();
+        });
+        display.add_child(labeled(t('set.openrouterZone'), zone));
+        display.add_child(new St.Label({
+            style_class: 'tokenbar-muted tokenbar-tiny',
+            text: t('set.openrouterZoneHint'),
+        }));
 
         const bar = this._settingsCard(t('set.topBar'));
         bar.add_child(labeled(t('set.content'), makeChoice(localized(BAR_MODES), settings.get_string('bar-mode'),
@@ -844,9 +863,42 @@ class TokenBarIndicator extends PanelMenu.Button {
 
     _level(provider) {
         const pct = worstPct(provider);
-        if (pct === null || !['ok', 'rate_limited', 'idle'].includes(provider.status))
+        if (!['ok', 'rate_limited', 'idle'].includes(provider.status))
             return 'off';
+        if (pct === null)
+            return Number.isFinite(this._spendUsd(provider)) ? 'ok' : 'off';
         return this._pctLevel(pct);
+    }
+
+    // OpenRouter sem teto mostra o intervalo escolhido. As outras contas ficam no dia.
+    _spendUsd(provider) {
+        if (Number.isFinite(provider.spendUsd))
+            return provider.spendUsd;
+        return provider.costTodayUsd;
+    }
+
+    _spendCaption(provider) {
+        if (provider.spendPeriod === 'week')
+            return t('period.week');
+        if (provider.spendPeriod === 'month')
+            return t('period.month');
+        if (provider.spendPeriod === 'all')
+            return t('period.all');
+        return t('period.today');
+    }
+
+    _hasBarValue(provider) {
+        return worstPct(provider) !== null || Number.isFinite(this._spendUsd(provider));
+    }
+
+    _barValueText(provider) {
+        const pct = worstPct(provider);
+        if (pct !== null)
+            return `${this._shown(pct)}%`;
+        const spend = this._spendUsd(provider);
+        if (Number.isFinite(spend))
+            return this._money(spend);
+        return EMPTY;
     }
 
     _pctLevel(pct) {
@@ -898,12 +950,12 @@ class TokenBarIndicator extends PanelMenu.Button {
 
         // Conta sem nenhum dado (ex.: login nunca feito) só ocuparia espaço na
         // barra com um traço; fica de fora, a menos que todas estejam assim.
-        const withData = providers.filter(p => worstPct(p) !== null);
+        const withData = providers.filter(p => this._hasBarValue(p));
         if (withData.length > 0)
             providers = withData;
 
         if (mode === 'critical') {
-            const rank = p => (this._level(p) === 'off' ? -1 : worstPct(p));
+            const rank = p => (this._level(p) === 'off' ? -1 : (worstPct(p) ?? -1));
             providers = [providers.reduce((a, b) => (rank(b) > rank(a) ? b : a))];
         }
 
@@ -923,7 +975,7 @@ class TokenBarIndicator extends PanelMenu.Button {
                 item.add_child(name);
                 const value = new St.Label({
                     style_class: 'tokenbar-panel-value',
-                    text: pct === null ? EMPTY : `${this._shown(pct)}%`,
+                    text: this._barValueText(provider),
                     y_align: Clutter.ActorAlign.CENTER,
                 });
                 value.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
@@ -1180,6 +1232,12 @@ class TokenBarIndicator extends PanelMenu.Button {
             });
             setLevel(value, level);
             head.add_child(value);
+        } else if (!expanded && Number.isFinite(this._spendUsd(provider))) {
+            head.add_child(new St.Label({
+                style_class: 'tokenbar-medium tokenbar-value',
+                text: this._money(this._spendUsd(provider)),
+                y_align: Clutter.ActorAlign.CENTER,
+            }));
         }
         const statusPill = new St.BoxLayout({
             style_class: 'tokenbar-pill',
@@ -1223,17 +1281,18 @@ class TokenBarIndicator extends PanelMenu.Button {
 
         // Número grande: a janela mais restritiva da conta.
         const hero = new St.BoxLayout({style_class: 'tokenbar-hero'});
+        const spendOnly = pct === null && Number.isFinite(this._spendUsd(provider));
         const big = new St.Label({
             style_class: 'tokenbar-big',
-            text: pct === null ? EMPTY : `${this._shown(pct)}%`,
+            text: spendOnly ? this._money(this._spendUsd(provider)) : (pct === null ? EMPTY : `${this._shown(pct)}%`),
         });
         if (level === 'off')
             big.add_style_class_name('tokenbar-muted');
         hero.add_child(big);
-        if (pct !== null) {
+        if (pct !== null || spendOnly) {
             hero.add_child(new St.Label({
                 style_class: 'tokenbar-muted tokenbar-small tokenbar-big-caption',
-                text: this._settings.get_boolean('show-remaining') ? t('remaining') : t('used'),
+                text: spendOnly ? this._spendCaption(provider) : (this._settings.get_boolean('show-remaining') ? t('remaining') : t('used')),
                 y_align: Clutter.ActorAlign.END,
             }));
         }
