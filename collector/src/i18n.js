@@ -4,7 +4,10 @@
 import { platform } from './platform/index.js';
 
 export const MESSAGES = {
+  'label.day': ['Dia', 'Day'],
   'label.week': ['Semana', 'Week'],
+  'label.month': ['Mês', 'Month'],
+  'label.limit': ['Limite', 'Limit'],
   'label.plan': ['Plano', 'Plan'],
   'label.onDemand': ['Extra', 'On-demand'],
   'label.code': ['Código', 'Code'],
@@ -43,6 +46,9 @@ export const MESSAGES = {
   'cursor.refused': ['login recusado — {hint}', 'login refused — {hint}'],
   'cursor.noLimits': ['o Cursor não informou os limites', 'Cursor did not report any limits'],
   'cursor.noPython': ['python3 é necessário para ler o login do Cursor IDE', 'python3 is required to read the Cursor IDE login'],
+  'openrouter.hint': ['confira a chave em ~/.config/openrouter.key', 'check the key in ~/.config/openrouter.key'],
+  'openrouter.noKey': ['sem chave da OpenRouter — {hint}', 'no OpenRouter key — {hint}'],
+  'openrouter.refused': ['chave da OpenRouter recusada — {hint}', 'OpenRouter key refused — {hint}'],
   'log.usageRead': ['falha ao ler o uso local', 'failed to read local usage'],
   'log.historyWrite': ['falha ao gravar o histórico', 'failed to write the history'],
   'log.cacheWrite': ['falha ao gravar o cache de uso', 'failed to write the usage cache'],

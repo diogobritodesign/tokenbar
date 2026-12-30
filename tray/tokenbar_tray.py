@@ -142,8 +142,13 @@ def worst_used(provider):
 
 def level_of(provider, warn=60, crit=85):
     used = worst_used(provider)
-    if used is None or provider.get('status') not in SOFT_STATUSES:
+    if provider.get('status') not in SOFT_STATUSES:
         return 'off'
+    if used is None:
+        spend = provider.get('spendUsd')
+        if not isinstance(spend, (int, float)):
+            spend = provider.get('costTodayUsd')
+        return 'ok' if isinstance(spend, (int, float)) else 'off'
     if used > max(crit, warn):
         return 'crit'
     if used >= warn:
@@ -407,7 +412,13 @@ class View:
         lines = []
         for provider in self.providers:
             used = worst_used(provider)
-            value = '—' if used is None else f"{self.shown(used)}% {self.t('remaining' if self.options['show_remaining'] else 'used')}"
+            if used is None:
+                spend = provider.get('spendUsd')
+                if not isinstance(spend, (int, float)):
+                    spend = provider.get('costTodayUsd')
+                value = '—' if not isinstance(spend, (int, float)) else self.t.money(spend, self.state.get('fx'), self.options['currency'])
+            else:
+                value = f"{self.shown(used)}% {self.t('remaining' if self.options['show_remaining'] else 'used')}"
             line = f"{provider.get('name', provider['id'])}: {value}"
             if provider.get('error'):
                 line += f" — {provider['error']}"
@@ -437,7 +448,13 @@ class View:
 
     def account_title(self, provider):
         used = worst_used(provider)
-        value = '—' if used is None else f'{self.shown(used)}%'
+        if used is None:
+            spend = provider.get('spendUsd')
+            if not isinstance(spend, (int, float)):
+                spend = provider.get('costTodayUsd')
+            value = '—' if not isinstance(spend, (int, float)) else self.t.money(spend, self.state.get('fx'), self.options['currency'])
+        else:
+            value = f'{self.shown(used)}%'
         dot = {'ok': '🟢', 'warn': '🟡', 'crit': '🔴', 'off': '⚪'}[self.level(provider)]
         return f"{dot} {provider.get('label', provider['id'])} · {provider.get('name', provider['id'])} — {value}"
 

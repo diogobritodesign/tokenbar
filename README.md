@@ -9,7 +9,7 @@
 AI usage limits, always visible on your Linux desktop.
 
 TokenBar shows how much of your **Claude Code**, **Codex / ChatGPT**,
-**Cursor**, **Antigravity** and **GitHub Copilot** quota is left, and opens a
+**Cursor**, **Antigravity**, **GitHub Copilot** and **OpenRouter** quota is left, and opens a
 panel with the details when you click it. No Electron, no floating window: a
 small collector writes a JSON file and a native piece of your desktop draws it.
 
@@ -79,11 +79,12 @@ the installer).
 
 | Bar label | Tool | Where the data comes from | Notes |
 | --- | --- | --- | --- |
-| `CLD`, `CLD2`, `CLD3`… | Claude Code | `~/.claude` and any `~/.claude-<name>` (the ones you use with `CLAUDE_CONFIG_DIR`) | No fixed limit on how many accounts: every folder found is listed. Limits from Anthropic's usage endpoint with your existing login; tokens and cost from local transcripts. |
+| `CLD`, `CLD2`, `CLD3`… | Claude Code | `~/.claude` and any `~/.claude-<name>` (the ones you use with `CLAUDE_CONFIG_DIR`) | No fixed limit on how many accounts: every folder found is listed. Limits from Anthropic's usage endpoint with your existing login, tokens and cost from local transcripts. |
 | `OAI` | Codex / ChatGPT | `~/.codex/auth.json` and `~/.codex/sessions` | Limits from the ChatGPT API; tokens and estimated cost from local rollouts. |
 | `CUR`, `CUR2`… | Cursor | IDE login in `~/.config/Cursor` (and `~/.config/Cursor-<name>`), and/or the CLI file `~/.config/cursor/auth.json` | Plan-cycle usage from Cursor's dashboard API with the login already on disk. Same account in IDE and CLI is shown once; different accounts appear as separate cards. Needs `python3` to read the IDE database. |
 | `AG` | Antigravity | The language server Antigravity itself runs on `127.0.0.1` | Works while the Antigravity IDE is open; otherwise shows the last known value. |
 | `GH` | GitHub Copilot | The official `gh` CLI (`gh api`) | Monthly quotas. Needs `gh auth login`. |
+| `OR` | OpenRouter | `~/.config/openrouter.key`, or `OPENROUTER_API_KEY` | Spend from `GET /api/v1/key`, credits plus BYOK. The default is today in the chosen timezone; settings can switch to this week, this month, or all time. Until TokenBar has a reading from the start of that period, the matching OpenRouter UTC total is shown. If the key has a spending cap, the bar shows that cap as a percentage. DeepSeek and other models on the same key are included in the key total. |
 
 **None of these tools is required.** TokenBar **discovers** whatever is on the
 machine each time it collects: an account only appears if its folder or login

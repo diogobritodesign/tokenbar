@@ -9,7 +9,7 @@
 Limites de uso de IA, sempre visíveis no seu desktop Linux.
 
 O TokenBar mostra quanto resta da sua cota do **Claude Code**, **Codex /
-ChatGPT**, **Cursor**, **Antigravity** e **GitHub Copilot**, e abre um painel
+ChatGPT**, **Cursor**, **Antigravity**, **GitHub Copilot** e **OpenRouter**, e abre um painel
 com os detalhes ao clicar. Sem Electron, sem janela flutuante: um coletor
 pequeno grava um arquivo JSON e uma parte nativa do seu desktop desenha.
 
@@ -79,11 +79,12 @@ Arch e openSUSE).
 
 | Sigla | Ferramenta | De onde vêm os dados | Observações |
 | --- | --- | --- | --- |
-| `CLD`, `CLD2`, `CLD3`… | Claude Code | `~/.claude` e qualquer `~/.claude-<nome>` (as usadas com `CLAUDE_CONFIG_DIR`) | Sem limite fixo de contas: cada pasta encontrada entra na lista. Limites pelo endpoint de uso da Anthropic com o login que você já tem; tokens e custo pelos transcripts locais. |
+| `CLD`, `CLD2`, `CLD3`… | Claude Code | `~/.claude` e qualquer `~/.claude-<nome>` (as usadas com `CLAUDE_CONFIG_DIR`) | Sem limite fixo de contas: cada pasta encontrada entra na lista. Limites pelo endpoint de uso da Anthropic com o login que você já tem, tokens e custo pelos transcripts locais. |
 | `OAI` | Codex / ChatGPT | `~/.codex/auth.json` e `~/.codex/sessions` | Limites pela API do ChatGPT; tokens e custo estimado pelos rollouts locais. |
 | `CUR`, `CUR2`… | Cursor | Login do IDE em `~/.config/Cursor` (e `~/.config/Cursor-<nome>`), e/ou o arquivo da CLI `~/.config/cursor/auth.json` | Uso do ciclo do plano pela API do painel do Cursor, com o login que já está no disco. A mesma conta no IDE e na CLI aparece uma vez; contas diferentes viram cartões separados. Precisa de `python3` para ler o banco do IDE. |
 | `AG` | Antigravity | O language server que o próprio Antigravity roda em `127.0.0.1` | Funciona com o Antigravity IDE aberto; fechado, mostra o último valor. |
 | `GH` | GitHub Copilot | A CLI oficial `gh` (`gh api`) | Cotas mensais. Precisa de `gh auth login`. |
+| `OR` | OpenRouter | `~/.config/openrouter.key`, ou `OPENROUTER_API_KEY` | Gasto por `GET /api/v1/key`, créditos mais BYOK. O padrão é hoje no fuso escolhido; as configurações trocam para esta semana, este mês ou todo o período. Até o TokenBar ter uma leitura desde o início desse período, vale o total UTC correspondente da OpenRouter. Se a chave tiver teto, a barra mostra esse teto em percentual. DeepSeek e outros modelos na mesma chave entram no total da chave. |
 
 **Nenhuma dessas ferramentas é obrigatória.** O TokenBar **descobre** o que
 existe na máquina a cada coleta: uma conta só aparece se a pasta ou o login
