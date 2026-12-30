@@ -52,7 +52,8 @@ the installer).
   incident.
 - **Your accounts, your names**: every account found is listed automatically
   (`Claude 1`, `Claude 2`… when there is more than one, with the folder it
-  comes from). Click a name in the settings to rename it or change its tag;
+  comes from). Click a name or a tag in the settings to rename it or change
+  its tag;
   drag the ⠿ handle to reorder.
 - **Settings inside the panel**: accounts, what the bar shows, colour
   thresholds, goals, currency, language, collector interval, position.

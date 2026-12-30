@@ -103,7 +103,8 @@ button.step:hover { background-color: rgba(255, 255, 255, 0.18); }
 .account-row { border-radius: 10px; padding: 2px 0; }
 .account-row.drop-hover { background-color: rgba(169, 124, 248, 0.18); }
 .account-row.dragging { opacity: 0.55; }
-.tag-fixed { min-width: 26px; }
+.tag-fixed { min-width: 48px; }
+button.tag-fixed { padding: 2px 6px; }
 .grip { font-size: 14px; }
 .account-editor { padding: 10px; border-radius: 12px; background-color: rgba(169, 124, 248, 0.10); }
 entry.tb-entry { padding: 4px 10px; border-radius: 10px; background-color: rgba(15, 15, 16, 0.55); color: #ffffff; border: 1px solid transparent; box-shadow: none; caret-color: #a97cf8; min-height: 0; }
@@ -160,7 +161,7 @@ WINDOW_STRINGS = {
     'refresh_failed': ('Falhou — tentar de novo', 'Failed — try again'),
     'settings': ('Configurações', 'Settings'), 'back': ('Voltar', 'Back'),
     's_accounts': ('Contas', 'Accounts'), 's_collect': ('ativa', 'active'),
-    's_drag': ('⠿ arraste para reordenar · ✎ renomear', '⠿ drag to reorder · ✎ rename'),
+    's_drag': ('⠿ arraste para reordenar · clique na sigla ou no nome para editar', '⠿ drag to reorder · click the tag or name to edit'),
     's_rename': ('Renomear', 'Rename'), 's_name': ('Nome', 'Name'), 's_tag': ('Sigla', 'Tag'),
     's_save': ('Salvar', 'Save'), 's_cancel': ('Cancelar', 'Cancel'), 's_default': ('Padrão', 'Default'),
     's_display': ('Exibição', 'Display'), 's_language': ('Idioma', 'Language'),
@@ -921,9 +922,10 @@ class PanelWindow:
             grip = label('⠿', 'muted', 'grip')
             grip.set_valign(Gtk.Align.CENTER)
             handle.append(grip)
-            tag_label = label(account.get('label') or account['id'], 'tag', 'tag-fixed', xalign=0.5)
-            tag_label.set_valign(Gtk.Align.CENTER)
-            handle.append(tag_label)
+            tag_button = text_button(account.get('label') or account['id'], lambda ident=account['id']: self.edit_account(ident, 'label'), 'tag', 'tag-fixed')
+            tag_button.set_valign(Gtk.Align.CENTER)
+            tag_button.set_tooltip_text(w('s_tag'))
+            handle.append(tag_button)
             text = box(True, 0, hexpand=True)
             text.append(label(account.get('name') or ''))
             if account.get('source'):
@@ -931,7 +933,7 @@ class PanelWindow:
             handle.append(text)
             handle.set_cursor(Gdk.Cursor.new_from_name('grab'))
             row.append(handle)
-            edit = text_button('✎', lambda ident=account['id']: self.edit_account(ident), 'tb', 'small', 'edit')
+            edit = text_button('✎', lambda ident=account['id']: self.edit_account(ident, 'name'), 'tb', 'small', 'edit')
             edit.set_tooltip_text(w('s_rename'))
             edit.set_valign(Gtk.Align.CENTER)
             row.append(edit)
@@ -1046,7 +1048,7 @@ class PanelWindow:
         editor = box(True, 10, 'account-editor')
         fields = box(False, 8)
         name = Gtk.Entry(text=custom.get('name') or '', placeholder_text=account.get('defaultName') or '', hexpand=True, max_length=32)
-        tag = Gtk.Entry(text=custom.get('label') or '', placeholder_text=account.get('defaultLabel') or '', max_length=5, width_chars=6)
+        tag = Gtk.Entry(text=custom.get('label') or account.get('label') or '', placeholder_text=account.get('defaultLabel') or '', max_length=5, width_chars=6)
         for entry in (name, tag):
             entry.add_css_class('tb-entry')
         name_field = labeled(w('s_name'), name)
@@ -1069,11 +1071,13 @@ class PanelWindow:
         actions.append(text_button(w('s_cancel'), lambda: self.edit_account(None), 'tb', 'small', hexpand=True))
         actions.append(text_button(w('s_save'), save, 'tb', 'small', 'primary', hexpand=True))
         editor.append(actions)
-        GLib.idle_add(lambda: (name.grab_focus(), False)[1])
+        focus = tag if getattr(self, 'editing_field', None) == 'label' else name
+        GLib.idle_add(lambda: (focus.grab_focus(), False)[1])
         return editor
 
-    def edit_account(self, ident):
+    def edit_account(self, ident, field='name'):
         self.editing = ident
+        self.editing_field = field if ident else None
         GLib.idle_add(lambda: (self.render(), False)[1])
 
     def set_account_name(self, ident, name, tag):
