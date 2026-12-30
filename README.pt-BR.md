@@ -51,8 +51,8 @@ Arch e openSUSE).
   registra incidente.
 - **Suas contas, seus nomes**: toda conta encontrada aparece sozinha
   (`Claude 1`, `Claude 2`… quando há mais de uma, com a pasta de onde vem).
-  Clique no nome nas configurações para renomear ou trocar a sigla; arraste
-  pela alça ⠿ para reordenar.
+  Clique no nome ou na sigla nas configurações para renomear ou trocar a
+  sigla; arraste pela alça ⠿ para reordenar.
 - **Configurações dentro do painel**: contas, o que a barra mostra, limites de
   cor, metas, moeda, idioma, intervalo do coletor, posição.
 - Atalho de teclado (`Super`+`Alt`+`T`) e exportação do histórico em CSV.

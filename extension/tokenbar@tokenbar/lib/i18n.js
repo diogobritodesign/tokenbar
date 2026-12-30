@@ -48,7 +48,7 @@ export const STRINGS = {
     'set.accounts': ['Contas', 'Accounts'],
     'set.collect': ['ativa', 'active'],
     'set.inBar': ['na barra', 'in bar'],
-    'set.dragHint': ['⠿ arraste para reordenar · ✎ clique no nome para renomear', '⠿ drag to reorder · ✎ click a name to rename'],
+    'set.dragHint': ['⠿ arraste para reordenar · clique na sigla ou no nome para editar', '⠿ drag to reorder · click the tag or name to edit'],
     'set.rename': ['Renomear', 'Rename'],
     'set.nameField': ['Nome', 'Name'],
     'set.labelField': ['Sigla', 'Tag'],

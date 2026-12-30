@@ -467,11 +467,23 @@ class TokenBarIndicator extends PanelMenu.Button {
                 return Clutter.EVENT_STOP;
             });
             row.add_child(handle);
-            row.add_child(new St.Label({
-                style_class: 'tokenbar-tag tokenbar-tag-fixed',
-                text: provider.label,
+            const tagButton = new St.Button({
+                style_class: 'tokenbar-tag-button',
+                can_focus: true,
                 y_align: Clutter.ActorAlign.CENTER,
-            }));
+                accessible_name: `${t('set.labelField')}: ${provider.label}`,
+                child: new St.Label({
+                    style_class: 'tokenbar-tag tokenbar-tag-fixed',
+                    text: provider.label,
+                    y_align: Clutter.ActorAlign.CENTER,
+                }),
+            });
+            tagButton.connect('clicked', () => {
+                this._editingAccount = provider.id;
+                this._editingField = 'label';
+                this._queueSettingsRebuild();
+            });
+            row.add_child(tagButton);
 
             const nameBox = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL});
             const nameLine = new St.BoxLayout({style_class: 'tokenbar-account-name-line'});
@@ -490,6 +502,7 @@ class TokenBarIndicator extends PanelMenu.Button {
             });
             nameButton.connect('clicked', () => {
                 this._editingAccount = provider.id;
+                this._editingField = 'name';
                 this._queueSettingsRebuild();
             });
             row.add_child(nameButton);
@@ -524,7 +537,7 @@ class TokenBarIndicator extends PanelMenu.Button {
         });
         const labelEntry = new St.Entry({
             style_class: 'tokenbar-entry tokenbar-entry-short',
-            text: names.label ?? '',
+            text: names.label || provider.label || '',
             hint_text: provider.defaultLabel,
             can_focus: true,
         });
@@ -538,6 +551,7 @@ class TokenBarIndicator extends PanelMenu.Button {
 
         const close = () => {
             this._editingAccount = null;
+            this._editingField = null;
             this._queueSettingsRebuild();
         };
         const save = () => {
@@ -575,8 +589,9 @@ class TokenBarIndicator extends PanelMenu.Button {
         box.add_child(actions);
 
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-            if (!this._destroyed && nameEntry.get_stage())
-                nameEntry.grab_key_focus();
+            const focusEntry = this._editingField === 'label' ? labelEntry : nameEntry;
+            if (!this._destroyed && focusEntry.get_stage())
+                focusEntry.grab_key_focus();
             return GLib.SOURCE_REMOVE;
         });
         return box;

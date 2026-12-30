@@ -349,8 +349,13 @@
 }
 
 .tokenbar-tag-fixed {
-  width: 38px;
+  min-width: 48px;
   text-align: center;
+}
+
+.tokenbar-tag-button {
+  padding: 0;
+  background-color: transparent;
 }
 
 .tokenbar-account-list {
